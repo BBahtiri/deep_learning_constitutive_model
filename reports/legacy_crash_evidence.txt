@@ -1,0 +1,20 @@
+Evidence for ablation #1 (legacy vs repaired): the legacy pipeline does not run.
+
+$ python Main_ML.py   (TF 2.15.1, Python 3.10.19, commit ffc9cd5)
+...
+Traceback (most recent call last):
+  File "Main_ML.py", line 477, in <module>
+    ThermoANN = DL(
+TypeError: DL.__init__() got an unexpected keyword argument 's_all'
+
+Further latent defects that would fire after fixing the constructor call
+(verified by inspection, docs/paper_to_code_mapping.md items 7.2/7.3):
+ - Main_ML.py:507  setTraining(learning_rate_schedule=...) vs parameter
+   name learning_rate_schedule_val  -> TypeError
+ - DL_model.py uses os (line 593) and sys (line 212) without importing them
+   -> NameError
+Because the legacy code cannot produce predictions, the quantitative
+"legacy-semantics" comparison in reports/model_comparison.md uses the
+repaired pipeline configured to reproduce the legacy modeling choices
+(A1_legacy_semantics: engineering strain, mean dt, no temperature input,
+unconstrained MLP energy, fixed beta=10, unweighted MAE).

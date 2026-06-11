@@ -1,0 +1,28 @@
+{
+  "train": [
+    "epoxy_1_1_1",
+    "epoxy_1_1_2",
+    "epoxy_1_1_4",
+    "epoxy_1_2_1",
+    "epoxy_1_2_2",
+    "epoxy_1_2_4",
+    "epoxy_3_1_1",
+    "epoxy_3_1_2",
+    "epoxy_3_1_4",
+    "epoxy_3_2_1",
+    "epoxy_3_2_2",
+    "epoxy_3_2_4"
+  ],
+  "val": [
+    "epoxy_1_2_3",
+    "epoxy_2_1_1",
+    "epoxy_2_1_2",
+    "epoxy_2_1_3",
+    "epoxy_2_1_4",
+    "epoxy_2_2_1",
+    "epoxy_2_2_2",
+    "epoxy_2_2_3",
+    "epoxy_2_2_4",
+    "epoxy_3_2_3"
+  ]
+}

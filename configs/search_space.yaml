@@ -1,0 +1,33 @@
+# Search space for the staged accuracy optimization (Layer A tuning only).
+# Base config: configs/tuned_baseline.yaml. Every key is a dot-path override.
+# Hypothesis tags (reports/residual_error_analysis.md):
+#   H1 latent capacity/regularization, H2 temperature representation,
+#   H3 unloading weighting, H4 cycle ramp, H5 discretization-stable cell,
+#   H6 learned initial state.
+space:
+  model.rnn:              {type: categorical, choices: [lstm, gru, expint]}   # H5
+  model.rnn_units:        {type: categorical, choices: [24, 32, 40]}
+  model.rnn_layers:       {type: categorical, choices: [1, 2]}
+  model.n_internal:       {type: categorical, choices: [2, 4, 6, 8]}          # H1
+  model.energy_hidden:    {type: categorical, choices: [24, 32, 48]}
+  model.energy_layers:    {type: categorical, choices: [2, 3]}
+  model.condition_energy: {type: categorical, choices: [true, false]}
+  model.temp_rep:         {type: categorical, choices: [normalized, inv_kelvin, both]}  # H2
+  model.learned_z0:       {type: categorical, choices: [true, false]}         # H6
+  model.z_l2:             {type: categorical, choices: [0.0, 1.0e-5, 1.0e-4]} # H1
+  model.rnn_dropout:      {type: categorical, choices: [0.0, 0.1]}
+  training.learning_rate: {type: float, low: 2.0e-4, high: 1.5e-3, log: true}
+  training.loss:          {type: categorical, choices: [mae, huber]}
+  training.unloading_weight: {type: categorical, choices: [1.0, 1.5, 2.0]}    # H3
+  training.cycle_ramp:    {type: categorical, choices: [0.0, 0.5, 1.0]}       # H4
+  training.beta0:         {type: categorical, choices: [5.0, 10.0, 20.0]}
+  training.clipnorm:      {type: float, low: 0.5, high: 2.0}
+  training.scheduler:     {type: categorical, choices: [exponential, cosine]}
+
+stage1:    # screening (fold F23, 1 seed)
+  epochs: 900
+  patience: 200
+stage2:    # full training (CV3, seed 42)
+  epochs: 3000
+  patience: 500
+stage3_seeds: [42, 7, 123]

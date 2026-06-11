@@ -1,0 +1,15 @@
+{
+  "value": 0.058869536966085434,
+  "params": {
+    "rnn": "lstm",
+    "rnn_units": 32,
+    "n_internal": 2,
+    "energy_hidden": 48,
+    "condition_energy": false,
+    "lr": 0.00025441660909383704,
+    "loss": "huber",
+    "curve_weighting": "inv_peak",
+    "clipnorm": 1.6626992350416718,
+    "seed": 42
+  }
+}

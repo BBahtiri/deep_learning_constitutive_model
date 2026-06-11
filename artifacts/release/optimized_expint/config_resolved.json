@@ -1,0 +1,56 @@
+{
+  "seed": 42,
+  "deterministic_ops": false,
+  "tag": "expint_best",
+  "data": {
+    "train_dir": "data_experiments_train",
+    "val_dir": "data_experiments_validation",
+    "seq_len": 1000,
+    "strain_transform": "log",
+    "dt_mode": "physical"
+  },
+  "model": {
+    "kind": "repaired_pidl",
+    "n_internal": 8,
+    "rnn": "expint",
+    "rnn_units": 40,
+    "rnn_layers": 2,
+    "z_hidden": 30,
+    "z_layers": 2,
+    "energy": "picnn",
+    "energy_hidden": 48,
+    "energy_layers": 2,
+    "condition_energy": false,
+    "energy_inputs": "C",
+    "stress_measure": "cauchy",
+    "use_temperature": true,
+    "temp_rep": "inv_kelvin",
+    "learned_z0": true,
+    "z_l2": 0.0001,
+    "rnn_dropout": 0.0,
+    "l2": 1e-06,
+    "drop_dt_feature": true
+  },
+  "training": {
+    "epochs": 3000,
+    "patience": 500,
+    "learning_rate": 0.0009076372141619165,
+    "optimizer": "nadam",
+    "scheduler": "exponential",
+    "decay_steps": 2000,
+    "decay_rate": 0.9,
+    "batch_size": 0,
+    "clipnorm": 1.3914683249305233,
+    "loss": "mae",
+    "huber_delta": 0.05,
+    "curve_weighting": "none",
+    "unloading_weight": 1.5,
+    "cycle_ramp": 0.5,
+    "w_psi_neg": 1.0,
+    "adaptive_beta": false,
+    "beta0": 10.0
+  },
+  "output": {
+    "base_dir": "experiments"
+  }
+}

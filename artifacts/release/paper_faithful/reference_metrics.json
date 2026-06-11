@@ -1,0 +1,54 @@
+{
+ "registry_reference": {
+  "val_MAE_MPa": 5.73,
+  "val_R2_mean": -0.12,
+  "worst_condition_MAE_MPa": 20.8,
+  "seed_spread_full_budget": "3.56-4.61 (tuned variant B1: 4.11 +- 0.43)"
+ },
+ "stored_evaluation": {
+  "train": {
+   "MAE": 2.319810014295615,
+   "RMSE": 3.5355918557194603,
+   "R2_mean": 0.8395376510354436,
+   "relL2_mean": 0.15966710570083734,
+   "NRMSE_mean": 0.09132510160736718,
+   "maxAbsErr": 41.835086918240634,
+   "peak_stress_MAE": 3.1602977945169894,
+   "hyst_area_rel_err": 0.9571773664586453,
+   "residual_strain_MAE": 1.8945483855103674e-05,
+   "neg_D_fraction": 0.2953787120453787,
+   "min_D": -0.0009468203643336892,
+   "neg_D_mean_violation": 6.228141955944011e-06,
+   "neg_psi_fraction": 0.0031666666666666666,
+   "min_psi_hat": -0.0007717609405517578,
+   "grad_finite": true,
+   "psi_ref_max_abs": 0.0009093284606933594
+  },
+  "val": {
+   "MAE": 5.7278492015274365,
+   "RMSE": 10.489856273547446,
+   "R2_mean": -0.11978574121005567,
+   "relL2_mean": 0.3506861696617111,
+   "NRMSE_mean": 0.20991097184180035,
+   "maxAbsErr": 85.70794337793085,
+   "peak_stress_MAE": 7.743123751889749,
+   "hyst_area_rel_err": 0.8736247269826312,
+   "residual_strain_MAE": 4.684753439965302e-05,
+   "neg_D_fraction": 0.3567567567567568,
+   "min_D": -0.004273026250302792,
+   "neg_D_mean_violation": 2.979129749292042e-05,
+   "neg_psi_fraction": 0.0078,
+   "min_psi_hat": -0.0005860328674316406,
+   "grad_finite": true,
+   "psi_ref_max_abs": 0.0
+  },
+  "robustness": {
+   "baseline_MAE": 5.7278492015274365,
+   "noise_C_0.005_MAE": 5.741521961179201,
+   "noise_C_0.02_MAE": 5.858227348822882,
+   "truncated_half_MAE": 3.777352405904289,
+   "seqlen_500_MAE": 14.488549838179424,
+   "seqlen_2000_MAE": 9.689927706425244
+  }
+ }
+}

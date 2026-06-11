@@ -1,0 +1,10 @@
+{
+ "ensemble_score_MAE": 2.8062601942710375,
+ "worst_condition": 6.4546848201782945,
+ "R2_mean": 0.8910064623414717,
+ "members": [
+  "experiments\\20260611-193637_final_C3_expint_dtfree_s42",
+  "experiments\\20260611-194445_final_C3_expint_dtfree_s7",
+  "experiments\\20260611-195135_final_C3_expint_dtfree_s123"
+ ]
+}

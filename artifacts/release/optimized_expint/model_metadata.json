@@ -1,0 +1,63 @@
+{
+ "name": "optimized_expint",
+ "display_name": "Optimized exponential-integrator PIDL (C3)",
+ "architecture_family": "ExpInt recurrent PIDL (Config A, discretization-stable)",
+ "artifact": "artifacts/release/optimized_expint",
+ "config": "configs/expint_best.yaml (+ model.drop_dt_feature=true)",
+ "intended_use": "recommended default for predictive deployment: best accuracy, seed stability and timestep-discretization robustness",
+ "limitations": "thermodynamic consistency enforced softly (small D<0 noise ~1e-4 MPa/s); inference ~6x slower than LSTM in eager mode; interpolation-oriented like all models here",
+ "stress_measure": "Cauchy (sigma = lambda^2 * S, J=1)",
+ "strain_measure": "logarithmic strain -> stretch -> C = lambda^2",
+ "units": {
+  "strain_input": "logarithmic (Hencky) strain [-]",
+  "dt_input": "seconds",
+  "temperature_input": "degC",
+  "moisture_input": "0 (dry) | 1 (saturated)",
+  "vnp_input": "volume percent [0..10]",
+  "stress_output": "Cauchy stress [MPa]",
+  "free_energy_output": "MPa = MJ/m^3 (reference volume)",
+  "dissipation_output": "MPa/s"
+ },
+ "validated_domain": {
+  "temperature_C": [
+   -20.0,
+   60.0
+  ],
+  "moisture": [
+   0.0,
+   1.0
+  ],
+  "vnp_percent": [
+   0.0,
+   10.0
+  ],
+  "log_strain": [
+   0.0,
+   0.072
+  ],
+  "C_lambda_squared": [
+   1.0,
+   1.145
+  ],
+  "dt_seconds_tested": [
+   0.01,
+   3.0
+  ],
+  "note": "interpolation-oriented: unseen filler fractions outside [0, 10] % fail (LOCO 12.4 MPa); 50 C final cycles partly extrapolative in strain"
+ },
+ "timestep_guidance": "discretization-invariant: 3.04/3.09/3.03 MPa at 1000/500/2000 steps; dt enters the latent ODE structurally",
+ "thermodynamic_guarantees": "psi(C=I)=0 exact; psi convex in C (PICNN); D>=0 via soft penalty (violations ~1e-4 MPa/s at 24-41 % of steps)",
+ "reference_metrics": {
+  "val_MAE_MPa": 3.14,
+  "val_MAE_std": 0.07,
+  "ensemble_MAE_MPa": 2.81,
+  "val_R2_mean": 0.85,
+  "worst_condition_MAE_MPa": 6.46,
+  "rediscretization_MAE_500_2000": [
+   3.09,
+   3.03
+  ]
+ },
+ "is_default": true,
+ "is_optional": false
+}

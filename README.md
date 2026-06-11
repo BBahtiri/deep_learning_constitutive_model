@@ -1,412 +1,270 @@
-# PHYSICS-AI: Thermodynamically Consistent Deep Learning for Materials
+# Thermodynamically consistent PIDL constitutive model — repaired & optimized
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
-[![TensorFlow 2.x](https://img.shields.io/badge/TensorFlow-2.x-orange.svg)](https://tensorflow.org/)
+Codebase accompanying **Bahtiri, Arash, Scheffler, Jux, Rolfes**,
+*A thermodynamically consistent physics-informed deep learning material model
+for short fiber/polymer nanocomposites*, CMAME 427 (2024) 117038
+([doi:10.1016/j.cma.2024.117038](https://doi.org/10.1016/j.cma.2024.117038)).
 
-A **Physics-Informed Deep Learning (PIDL)** framework for modeling complex material behavior while enforcing thermodynamic consistency. This repository implements a novel approach that combines Long Short-Term Memory (LSTM) networks with Feed-Forward Neural Networks (FFNNs) to predict the mechanical response of nanoparticle-filled epoxy composites under varying ambient conditions.
+# Choose a model
 
-![Model Architecture](/PINN_Overview.png)
+This repository **intentionally ships two primary selectable constitutive
+models** (plus one optional strict-thermodynamic model). You choose
+explicitly — in Python, on the command line, and in the saved artifacts:
 
-## 🎯 Overview
+| Choice | Use this when | Architecture | Reference MAE | Key limitation |
+|---|---|---|---:|---|
+| `paper_faithful` | reproducing the repaired paper architecture or comparing against the initial PIDL design | LSTM PIDL | 5.73 MPa | less accurate and timestep-sensitive |
+| `optimized_expint` | seeking the best predictive accuracy and stable timestep re-discretization | exponential-integrator PIDL | 3.14 MPa | thermodynamic consistency enforced softly |
+| `strict_gsm` (optional) | requiring D ≥ 0 by construction | conditional GSM | 8.96 MPa | lower predictive accuracy; rollout-only |
 
-This framework addresses the challenge of modeling complex material behavior by:
+```text
+Default recommendation: optimized_expint
+```
 
-- **Enforcing Physics**: Incorporating thermodynamic principles directly into the neural network architecture
-- **Capturing History**: Using LSTMs to model history-dependent material behavior through internal state variables
-- **Ensuring Consistency**: Guaranteeing thermodynamic consistency through physics-based loss terms
-- **Handling Complexity**: Managing multi-scale effects from temperature, moisture, and nanoparticle content variations
+```python
+from pidl.inference import ConstitutiveSurrogate
 
-### Key Innovation
+# recommended default (best accuracy, discretization-invariant)
+surrogate = ConstitutiveSurrogate.from_pretrained(
+    model_name="optimized_expint"
+)
 
-The model uniquely combines:
-1. **LSTM Networks** → Predict evolution of internal state variables
-2. **FFNN for Free Energy** → Approximate the material's thermodynamic state
-3. **Automatic Differentiation** → Derive stress from free energy (∂Ψ/∂C)
-4. **Physics Constraints** → Enforce non-negative dissipation and thermodynamic laws
+# explicit selection of the repaired paper-oriented baseline
+surrogate = ConstitutiveSurrogate.from_pretrained(
+    model_name="paper_faithful"
+)
+```
 
-## 🚀 Features
-
-### ✨ Core Capabilities
-- **Thermodynamic Consistency**: Automatic enforcement of physical laws through custom loss functions
-- **Multi-Scale Modeling**: Handles effects from molecular (moisture) to macro (fiber orientation) scales
-- **Environmental Sensitivity**: Accounts for temperature, moisture content, and nanoparticle volume fraction
-- **History Dependence**: Captures path-dependent material behavior through internal variables
-- **Experimental Data Driven**: Trained directly on experimental stress-strain data
-
-### 🔬 Scientific Features
-- **Physics-Informed Architecture**: Custom neural network layers that respect continuum mechanics
-- **Automatic Stress Derivation**: Stress computed as σ = 2∂Ψ/∂C using TensorFlow's automatic differentiation
-- **Dissipation Monitoring**: Real-time calculation and enforcement of non-negative energy dissipation
-- **Free Energy Learning**: Neural network approximation of Helmholtz free energy function
-
-### 🛠️ Technical Features
-- **Modular Design**: Easily adaptable to different material systems
-- **Comprehensive Logging**: Detailed training metrics and physics constraint monitoring
-- **Flexible Data Pipeline**: Support for various experimental data formats
-- **GPU Acceleration**: Optimized for high-performance computing environments
-
-## 📋 Requirements
-
-### System Requirements
-- **Python**: 3.8 or higher
-- **GPU**: NVIDIA GPU with CUDA support (recommended)
-- **Memory**: Minimum 8GB RAM, 16GB+ recommended for large datasets
-
-### Dependencies
 ```bash
-# Core dependencies
-tensorflow >= 2.8.0
-numpy >= 1.21.0
-scipy >= 1.7.0
-matplotlib >= 3.5.0
-
-# Optional but recommended
-nvidia-cudnn-cu11  # For GPU acceleration
+python scripts/predict.py --list-models
+python scripts/predict.py --model optimized_expint \
+    --input examples/example_history.csv --output predictions.csv
+python scripts/run_release_smoke_test.py     # verify the whole release
 ```
 
-## 🔧 Installation
-
-### Option 1: Clone and Install
-```bash
-# Clone the repository
-git clone https://github.com/BBahtiri/Deep-Learning-Constitutive-Model.git
-cd Deep-Learning-Constitutive-Model
-
-# Create virtual environment (recommended)
-python -m venv physics_ai_env
-source physics_ai_env/bin/activate  # On Windows: physics_ai_env\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-```
-
-### Option 2: Direct Installation
-```bash
-pip install tensorflow numpy scipy matplotlib
-# Add nvidia-cudnn-cu11 for GPU support
-```
-
-### GPU Setup (Optional but Recommended)
-```bash
-# For NVIDIA GPU support
-pip install nvidia-cudnn-cu11
-```
-
-## 📁 Project Structure
-
-```
-PHYSICS-AI/
-├── 📄 Main_ML.py              # Main training and evaluation script
-├── 🧠 DL_model.py             # Core neural network architecture
-├── 🔧 misc.py                 # Data loading and preprocessing utilities
-├── 📊 data_experiments_train/ # Training experimental data (.mat files)
-├── 📊 data_experiments_validation/ # Validation experimental data
-├── 📁 experiment_outputs_pinn/ # Generated results and outputs
-├── 📁 checkpoints/            # Model checkpoints during training
-├── 📄 requirements.txt        # Python dependencies
-├── 📄 README.md              # This file
-└── 🖼️ pinn.PNG               # Architecture diagram
-```
-
-## 🏃‍♂️ Quick Start
-
-### 1. Prepare Your Data
-Organize your experimental data in the following structure:
-```
-data_experiments_train/
-├── epoxy_1_1_1_001.mat
-├── epoxy_1_1_2_001.mat
-└── ... (more .mat files)
-
-data_experiments_validation/
-├── epoxy_2_1_1_001.mat
-└── ... (validation .mat files)
-```
-
-**Expected .mat file contents:**
-- `expStress`: Experimental stress data
-- `trueStrain`: True strain measurements  
-- `timeVec`: Time vector for the experiment
-
-### 2. Configure Hyperparameters
-Edit the hyperparameters in `Main_ML.py`:
-
-```python
-# Network Architecture
-layer_size = 30              # LSTM and Dense layer units
-layer_size_fenergy = 30      # Free energy network units
-internal_variables = 8       # Number of internal state variables
-
-# Training Parameters
-learning_rate = 0.0001       # Initial learning rate
-num_epochs = 5000           # Maximum training epochs
-batch_size = 16             # Training batch size
-timesteps = 1000            # Sequence length for LSTM
-```
-
-### 3. Run Training
-```bash
-python Main_ML.py
-```
-
-### 4. Monitor Results
-Training outputs are saved to structured directories:
-- `./final_predictions/` - Model predictions and internal states
-- `./stress_exact/` - Ground truth stress data
-- `./weights/` - Final trained model weights
-- `./checkpoints/` - Training checkpoints
-
-## 📊 Data Format
-
-### Input Data Requirements
-Your `.mat` files should contain:
-
-| Variable | Description | Shape | Units |
-|----------|-------------|-------|-------|
-| `expStress` | Experimental stress | [n_timesteps, 1] | MPa |
-| `trueStrain` | True strain | [n_timesteps, 1] | dimensionless |
-| `timeVec` | Time vector | [n_timesteps, 1] | seconds |
-
-### Filename Convention
-The code expects filenames in the format: `epoxy_X_Y_Z_*.mat`
-- **X**: Nanoparticle content indicator (1=0%, 2=5%, 3=10%)
-- **Y**: Moisture condition (1=dry, 2=saturated)  
-- **Z**: Temperature condition (1=-20°C, 2=23°C, 3=50°C, 4=60°C)
-
-## 🧠 Model Architecture
-
-### Overall Framework
-```mermaid
-graph TD
-    A[Input Sequence] --> B[LSTM Layer 1]
-    B --> C[LSTM Layer 2]
-    C --> D[Dense Layers]
-    D --> E[Internal Variables]
-    E --> F[Free Energy Network]
-    A --> F
-    F --> G[Free Energy Ψ]
-    G --> H[Automatic Differentiation]
-    H --> I[Stress σ = 2∂Ψ/∂C]
-    E --> J[Dissipation Calculation]
-    I --> K[Physics-Informed Loss]
-    J --> K
-```
-
-### Key Components
-
-#### 1. LSTM Networks
-- **Purpose**: Capture history-dependent behavior
-- **Architecture**: Two stacked LSTM layers
-- **Output**: Hidden states representing material memory
-
-#### 2. Internal Variable Prediction
-- **Input**: LSTM hidden states
-- **Architecture**: Time-distributed dense layers
-- **Output**: Evolution of internal state variables (z_i)
-
-#### 3. Free Energy Network
-- **Input**: Internal variables + strain measure
-- **Architecture**: Dense layers with physics constraints
-- **Constraints**: Non-negative weights, softplus activation
-- **Output**: Helmholtz free energy (Ψ)
-
-#### 4. Physics Enforcement
-- **Stress Derivation**: σ = 2∂Ψ/∂C via automatic differentiation
-- **Dissipation**: D = -∑(τ_i · ż_i) where τ_i = -∂Ψ/∂z_i
-- **Constraints**: D ≥ 0 (thermodynamic consistency)
-
-## ⚙️ Advanced Usage
-
-### Custom Material Systems
-
-To adapt for different materials:
-
-1. **Modify data loading** in `misc.py`:
-```python
-def getData_exp(input_mat_file_path, target_sequence_length=1000):
-    # Adapt for your data format
-    mat_contents = scipy.io.loadmat(input_mat_file_path)
-    # Modify key names as needed
-    stress_raw = mat_contents['your_stress_key']
-    # ... rest of implementation
-```
-
-2. **Adjust feature extraction** in `read_dictionaries_exp()`:
-```python
-# Modify filename parsing for your naming convention
-# Original: extracts nv, zita, temp from positions 6, 8, 10
-nv = parse_your_parameter(filename)
-zita = parse_another_parameter(filename)
-```
-
-3. **Update network architecture** in `DL_model.py`:
-```python
-# Adjust number of internal variables for your physics
-internal_variables = 12  # Example: more complex material
-
-# Modify free energy inputs if needed
-# Current: [internal_variables, strain_measure]
-```
-
-### Custom Physics Constraints
-
-Add domain-specific physics in `DL_model.py`:
-
-```python
-def call(self, normalized_inputs_seq):
-    # ... existing code ...
-    
-    # Add your custom physics constraint
-    custom_physics_penalty = your_physics_function(psi_final_full_sequence)
-    self.add_loss(custom_physics_penalty * weight_factor)
-    
-    return norm_pred_stress_for_loss
-```
-
-### Hyperparameter Tuning
-
-Key hyperparameters to optimize:
-
-```python
-# Architecture
-layer_size = [20, 30, 50]           # Network capacity
-internal_variables = [6, 8, 12]     # Complexity of internal state
-layer_size_fenergy = [20, 30, 50]   # Free energy network size
-
-# Training
-learning_rate = [1e-5, 1e-4, 1e-3]  # Learning rate schedule
-batch_size = [8, 16, 32]            # Memory vs. gradient quality
-timesteps = [500, 1000, 2000]       # Sequence length vs. memory
-```
-
-## 📈 Evaluation and Visualization
-
-### Training Metrics
-The framework automatically tracks:
-- **Primary Loss**: Mean Absolute Error on stress prediction
-- **Physics Penalties**: Dissipation and free energy constraints
-- **Validation Performance**: Generalization metrics
-
-### Output Analysis
-Post-training analysis includes:
-- **Stress-Strain Curves**: Compare predictions vs. experiments
-- **Internal Variable Evolution**: Track material state changes
-- **Free Energy Landscapes**: Visualize thermodynamic surfaces
-- **Dissipation Monitoring**: Verify physics compliance
-
-### Visualization Example
-```python
-import matplotlib.pyplot as plt
-import numpy as np
-
-# Load results
-stress_pred = np.loadtxt('./final_predictions/stress_pred_unnorm_0.txt')
-stress_true = np.loadtxt('./stress_exact/stress_unnorm_0.txt')
-strain = np.loadtxt('./strain/strain_unnorm_0.txt')
-
-# Plot stress-strain comparison
-plt.figure(figsize=(10, 6))
-plt.plot(strain[1:], stress_true, 'b-', label='Experimental', linewidth=2)
-plt.plot(strain[1:], stress_pred, 'r--', label='PIDL Prediction', linewidth=2)
-plt.xlabel('Strain')
-plt.ylabel('Stress (MPa)')
-plt.legend()
-plt.grid(True)
-plt.title('PIDL Model Performance')
-plt.show()
-```
-
-## 🔬 Scientific Background
-
-### Theoretical Foundation
-
-This implementation is based on the thermodynamically consistent framework for materials modeling:
-
-1. **Helmholtz Free Energy**: Ψ(C, z_i, θ) defines the material's thermodynamic state
-2. **Stress Derivation**: σ = 2∂Ψ/∂C (from continuum mechanics)
-3. **Evolution Laws**: ż_i governed by thermodynamic forces τ_i = -∂Ψ/∂z_i
-4. **Dissipation**: D = -∑τ_i·ż_i ≥ 0 (second law of thermodynamics)
-
-### Key Advantages
-
-- **Physics Consistency**: Guaranteed satisfaction of thermodynamic laws
-- **Interpretability**: Internal variables have physical meaning
-- **Generalization**: Physics constraints improve extrapolation
-- **Data Efficiency**: Physics guidance reduces data requirements
-
-## 📚 Citation
-
-If you use this code in your research, please cite:
-
-```bibtex
-@article{bahtiri2024thermodynamically,
-  title={A thermodynamically consistent physics-informed deep learning material model for short fiber/polymer nanocomposites},
-  author={Bahtiri, Betim and Arash, Behrouz and Scheffler, Sven and Jux, Maximilian and Rolfes, Raimund},
-  journal={Computer Methods in Applied Mechanics and Engineering},
-  volume={427},
-  pages={117038},
-  year={2024},
-  publisher={Elsevier},
-  doi={https://doi.org/10.1016/j.cma.2024.117038}
-}
-```
-
-
-### Areas for Contribution
-- **New Material Systems**: Adapt framework for metals, ceramics, biologics
-- **Enhanced Physics**: Add new thermodynamic constraints
-- **Optimization**: Improve computational efficiency
-- **Visualization**: Enhanced plotting and analysis tools
-- **Documentation**: Tutorials and examples
-
-### Development Setup
-```bash
-# Fork and clone your fork
-git clone https://github.com/BBahtiri/Deep-Learning-Constitutive-Model.git
-cd Deep-Learning-Constitutive-Model
-
-# Create development environment
-python -m venv dev_env
-source dev_env/bin/activate
-
-# Install in development mode
-pip install -e .
-pip install -r requirements-dev.txt  # Include testing dependencies
-
-# Run tests
-python -m pytest tests/
-```
-
-## 🐛 Troubleshooting
-
-### Common Issues
-
-**GPU Memory Errors**
-```python
-# In Main_ML.py, reduce batch size or sequence length
-batch_size = 8  # Reduce from 16
-timesteps = 500  # Reduce from 1000
-```
-
-**Convergence Issues**
-```python
-# Try different learning rates or architectures
-learning_rate = 1e-5  # Reduce learning rate
-layer_size = 20       # Simplify architecture
-```
-
-**Data Loading Errors**
-- Verify `.mat` file structure matches expected format
-- Check filename conventions match parsing logic
-- Ensure sufficient data files in train/validation directories
-
-### Getting Help
-- 📧 **Email**: [betimbahtiri@outlook.de]
-- 🐛 **Issues**: [GitHub Issues](https://github.com/BBahtiri/Deep-Learning-Constitutive-Model/issues)
-- 💬 **Discussions**: [GitHub Discussions](https://github.com/BBahtiri/Deep-Learning-Constitutive-Model/discussions)
-
+Full decision guide: [docs/model_selection_guide.md](docs/model_selection_guide.md).
+Model cards: [paper_faithful](docs/paper_faithful_model_card.md) ·
+[optimized_expint](docs/optimized_expint_model_card.md) ·
+[strict_gsm](docs/strict_gsm_model_card.md).
+Release artifacts + hashes: `artifacts/release/`
+([docs/artifact_manifest.md](docs/artifact_manifest.md)).
+
+**Legacy note:** the originally published scripts (`Main_ML.py`,
+`DL_model.py`, `misc.py`) are preserved **untouched in the isolated
+[`legacy/`](legacy/) folder for historical traceability only** — they do not
+run (see [docs/paper_to_code_mapping.md](docs/paper_to_code_mapping.md)) and
+are not reachable from the production inference API. `paper_faithful` is the
+repaired, executable equivalent of that initial architecture;
+`optimized_expint` is the recommended accuracy-focused model.
 
 ---
 
-**⭐ Star this repository if you find it useful!**
+`main` carries the curated scientific release (v1.0.0). Development
+history lives on the branches:
+- **`repaired`**: full audit + repair of the published implementation
+  (defect list: [docs/paper_to_code_mapping.md](docs/paper_to_code_mapping.md));
+- **`mae-optimization`**: staged accuracy optimization — protocol in
+  [docs/optimization_protocol.md](docs/optimization_protocol.md), campaign
+  report in [reports/final_accuracy_optimization.md](reports/final_accuracy_optimization.md);
+- **`dual-model-release`**: release packaging incl. dev-only tooling
+  ([reports/final_dual_model_release.md](reports/final_dual_model_release.md)).
+
+The original README: `git show ffc9cd5:README.md`.
+
+## Best model: C3 "expint dt-free"
+
+**3.14 ± 0.07 MPa** condition-balanced validation MAE (10 unseen curves,
+3 from-scratch seeds; 3-seed ensemble 2.81 MPa), mean R² 0.85, worst
+condition 6.46 MPa — vs 4.11 ± 0.43 for the tuned LSTM baseline (−24 %) and
+5.73 for the repaired paper-faithful model. **Discretization-invariant:**
+3.04 / 3.09 / 3.03 MPa when the same curves are sampled at 1000 / 500 / 2000
+steps (the LSTM degrades to 12–14 MPa). Deployable artifact:
+`artifacts/release/optimized_expint/`; config: `configs/expint_best.yaml` +
+`model.drop_dt_feature=true`; model card:
+[reports/final_model_card.md](reports/final_model_card.md).
+
+Architecture (Config A — no stress inputs anywhere):
+
+```
+inputs (per step):  C = λ² (log strain), v_np, w, 1/T-Kelvin embedding; Δt structural
+latent dynamics:    2 × ExpIntCell(40)   s⁺ = s + (1 − e^(−Δt/τ))(g − s)
+                    g = tanh head, τ ∈ [0.05, 5000] s learned relaxation
+                    spectrum (neural generalized-Maxwell ladder); initial
+                    state learned from (v_np, w, 1/T)
+internal variables: z ∈ R⁸ = Dense(2×30 swish)(s), L2-regularized
+free energy:        PICNN(2×48), convex in C̃, input [C̃; z],
+                    anchored ψ̂ = ψ(C̃,z) − ψ(C̃_ref,z)  ⇒  ψ(C=I) ≡ 0 exact
+outputs (via AD):   S = 2(s_ψ/s_C) ∂ψ̂/∂C̃,  σ = λ²S (Cauchy)
+                    D = −s_ψ Σ_α ∂ψ̂/∂z_α ż_α  [MPa/s], penalty β=10
+loss:               MAE × (1.5 on unloading) × (1 + 0.5·t/T cycle ramp)
+size:               22 242 parameters, 273 kB checkpoint
+```
+
+The exponential-integrator update is the exact one-step solution of the
+relaxation ODE ṡ = (g − s)/τ with g, τ frozen over the step: Δt enters the
+dynamics structurally, the update is a convex combination (unconditionally
+stable), and the trajectory converges to the underlying ODE as Δt → 0 —
+which is why re-discretization does not move the predictions.
+
+For guaranteed D ≥ 0 use the strict-thermodynamic GSM instead
+(`artifacts/release/strict_gsm`, 8.96 MPa, zero violations by construction).
+
+## What was wrong, in one paragraph
+
+The published scripts do not run (constructor/`setTraining` keyword
+mismatches, missing imports); temperature is parsed but never fed to any
+network; the stress is obtained by differentiating a *normalized* energy
+w.r.t. a *normalized* strain feature and un-normalizing with an affine offset
+that breaks σ(C=I)=0; the dissipation is scaled by an ad-hoc heuristic; the
+physical per-step Δt is collapsed to a scalar mean; the paper's adaptive
+physics-weighting (Eqs. 31–32) is absent; and cubic resampling could corrupt
+the time axis. All items, with severities, fixes and the tests that pin them
+down: [docs/paper_to_code_mapping.md](docs/paper_to_code_mapping.md).
+
+## Repository layout
+
+```
+src/pidl/                 repaired package
+  scaling.py              FeatureScaler / TargetScale (train-only, serialized)
+  data.py                 .mat loading, strain semantics, resampling, cycles
+  models/baseline.py      RepairedPIDL (paper architecture, corrected; rnn:
+                          lstm | gru | expint, temp_rep, learned_z0, ...)
+  models/cells.py         ExpIntCell (discretization-stable latent dynamics)
+  models/gsm.py           ConditionalGSM (hard D>=0, multi-branch)
+  models/autoregressive.py Config-B challenger (closed-loop evaluated)
+  models/energy.py        PICNN / MLP free-energy networks
+  training.py             custom loops, adaptive beta, per-term loss logging,
+                          unloading/cycle-ramp loss weights
+  evaluation.py           metrics, cycle metrics, thermo diagnostics, plots
+  inference.py            ConstitutiveSurrogate: stateful step/rollout API
+configs/                  baseline, tuned_baseline, expint_best (winner),
+                          improved_gsm, autoregressive_b, search_space
+scripts/                  predict (CLI model selector), train, evaluate,
+                          audit_dataset, run_smoke_test, run_release_smoke_test,
+                          run_experiment_matrix, run_loco, run_hpo,
+                          residual_analysis, run_accuracy_optimization,
+                          run_final_evaluation, run_inference_smoke_test
+tests/                    103 unit tests (scaling, chain rule, dissipation,
+                          leakage, cells, inference API, registry, CLI, ...)
+docs/                     paper_to_code_mapping, state_of_the_art_review,
+                          implementation_decisions, optimization_protocol
+reports/                  data_audit, baseline_reproduction, model_comparison,
+                          final_recommendation (repair campaign);
+                          reference_reproduction, residual_error_analysis,
+                          optimization_*, final_accuracy_optimization,
+                          final_model_card, final_* CSVs (optimization)
+artifacts/                deployable checkpoints + scalers + configs:
+                          C3_expint_dtfree (best), B1_tuned_s42,
+                          M1_baseline_full, M2_gsm_full (strict thermo)
+legacy/                   archived original scripts (byte-identical to ffc9cd5)
+```
+
+## Setup
+
+```bash
+# Python 3.10, CPU TensorFlow
+pip install -r requirements.txt
+```
+
+## Exact commands
+
+```bash
+# 1. audit the dataset (writes reports/data_audit.md + plots)
+python scripts/audit_dataset.py
+
+# 2. unit tests
+python -m pytest tests -q
+
+# 3. fast end-to-end smoke test (~5 min CPU)
+python scripts/run_smoke_test.py
+
+# 4. train the repaired baseline (paper split; ~5 min CPU to early stop)
+python scripts/train.py --config configs/baseline.yaml --tag baseline_full
+
+# 5. train the improved GSM model
+python scripts/train.py --config configs/improved_gsm.yaml --tag gsm_full
+
+# 6. evaluate any run (metrics, plots, robustness suite)
+python scripts/evaluate.py --run experiments/<run_dir> --robustness
+
+# 7. full ablation matrix (writes reports/experiment_matrix.csv)
+python scripts/run_experiment_matrix.py
+
+# 8. leave-one-condition-out generalization (protocol B)
+python scripts/run_loco.py
+
+# 9. compact hyperparameter study (Optuna, inner split)
+python scripts/run_hpo.py --trials 12
+
+# 10. train the BEST model (C3) and verify it
+python scripts/train.py --config configs/expint_best.yaml \
+    --override model.drop_dt_feature=true --tag C3
+python scripts/evaluate.py --run experiments/<run_dir> --robustness
+python scripts/run_inference_smoke_test.py --run artifacts/release/optimized_expint
+
+# 11. staged accuracy-optimization campaign (Layer-A tuning only)
+python scripts/run_accuracy_optimization.py --mode reference
+python scripts/run_accuracy_optimization.py --mode screen --trials 36
+python scripts/run_accuracy_optimization.py --mode promote --top 4
+python scripts/run_accuracy_optimization.py --mode confirm --names 17,24
+python scripts/run_final_evaluation.py \
+    --extra "C3_expint_dtfree=expint_best.yaml;model.drop_dt_feature=true"
+```
+
+Each training run creates a versioned directory under `experiments/`
+containing `weights_best.h5`, `feature_scaler.json`, `target_scale.json`,
+`config_resolved.json`, `split.json`, `history.csv` (per-term losses,
+adaptive β trace), `train.log`, and after evaluation an `evaluation/` folder
+with metrics JSON/CSV and all plots.
+
+## Models
+
+| model | file | guarantees |
+|---|---|---|
+| `RepairedPIDL` (Config A; LSTM/GRU/**expint** encoder) | `models/baseline.py` + `models/cells.py` | ψ(C=I)=0 exact; ψ convex in C (PICNN); σ=0 ⇔ ∂ψ/∂C=0; D≥0 via penalty; temperature consumed (tested); expint variant: discretization-stable by construction |
+| `ConditionalGSM` (strict thermo) | `models/gsm.py` | all of the above **plus D≥0 by construction** (PSD gradient-flow evolution, quadratic dual dissipation potential), multi-branch eq/non-eq split |
+| `AutoregressiveRNN` (Config B) | `models/autoregressive.py` | none (benchmark only); strictly closed-loop at evaluation |
+
+The corrected scaling chain (`docs/implementation_decisions.md` D4–D6):
+σ̃=σ/s_σ (multiplicative), ψ_phys=s_ψ ψ̂ with s_ψ=s_σ s_C/2,
+S = 2(s_ψ/s_C) ∂ψ̂/∂C̃, σ = λ²S (Cauchy, J=1), D = −s_ψ Σ_α ∂ψ̂/∂z_α ż_α [MPa/s].
+
+## Results
+
+Benchmark = paper split (train 0/10 % BNP, validate 5 % + 50 °C curves),
+condition-balanced MAE, 3 from-scratch seeds:
+
+| model | MAE (MPa) | R² | worst cond. | 500/2000-step MAE | D<0 |
+|---|---|---|---|---|---|
+| legacy code | crashes | — | — | — | — |
+| repaired paper-faithful (M1) | 5.73 | −0.12 | 20.8 | 14.5 / 9.7 | soft, tiny |
+| tuned LSTM baseline (B1) | 4.11 ± 0.43 | 0.76 | 8.6 | 13.8 / 12.1 | soft, tiny |
+| **C3 expint dt-free (best)** | **3.14 ± 0.07** | **0.85** | **6.5** | **3.1 / 3.0** | soft, tiny |
+| C3 3-seed ensemble | 2.81 | 0.89 | 6.5 | — | soft, tiny |
+| GSM (strict thermo) | 8.96 | −0.34 | 13.5 | 9.0 / 9.0 | **zero, exact** |
+
+Details: [reports/final_accuracy_optimization.md](reports/final_accuracy_optimization.md),
+[reports/final_model_card.md](reports/final_model_card.md),
+[reports/model_comparison.md](reports/model_comparison.md) (repair-campaign
+ablations) and [reports/final_recommendation.md](reports/final_recommendation.md).
+
+## Inference (deployment)
+
+```python
+from pidl.inference import ConstitutiveSurrogate
+
+s = ConstitutiveSurrogate.from_run("artifacts/release/optimized_expint")
+s.initialize([{"vnp": 5.0, "w": 0.0, "theta": 23.0}])
+out = s.step(strain=0.001, dt=0.1)        # stateful one-step (FE-style)
+out = s.rollout(strain_seq, dt_seq, conds)  # vectorized sequences
+```
+
+Deterministic, batched, CPU-only friendly, no stress-label access by
+construction; runtime: [reports/final_inference_benchmark.md](reports/final_inference_benchmark.md).
+
+## Data
+
+22 `.mat` files (`expStress` [MPa], `trueStrain` [log strain], `timeVec` [s]),
+split per the paper: train = {0,10}% BNP × {−20,23,60}°C × {dry,sat};
+validation = 5% BNP at {−20,23,50,60}°C (+ 0%/10% at 50°C saturated).
+Full audit: [reports/data_audit.md](reports/data_audit.md).

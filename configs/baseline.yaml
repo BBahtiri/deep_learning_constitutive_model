@@ -1,0 +1,53 @@
+# Repaired PIDL baseline (Configuration A) - paper-faithful with corrections.
+# All previously hard-coded constants are exposed here.
+seed: 42
+deterministic_ops: false
+tag: baseline
+
+data:
+  train_dir: data_experiments_train
+  val_dir: data_experiments_validation
+  seq_len: 1000              # resampled sequence length (audited: <0.1% distortion)
+  strain_transform: log      # log | engineering | stretch   (ablation #5)
+  dt_mode: physical          # physical | mean               (ablation #4)
+
+model:
+  kind: repaired_pidl
+  n_internal: 8              # paper Fig. 12 optimum
+  rnn: lstm                  # lstm | gru                    (ablation #9)
+  rnn_units: 30              # paper Table 5
+  rnn_layers: 2
+  z_hidden: 30
+  z_layers: 2
+  energy: picnn              # picnn | mlp                   (ablation #10)
+  energy_hidden: 30
+  energy_layers: 2
+  condition_energy: true     # env (vnp,w,theta) into energy net (ablation #7)
+  energy_inputs: C           # C | invariants_iso
+  stress_measure: cauchy     # cauchy | pk1 | pk2
+  use_temperature: true      # ablation #2
+  l2: 1.0e-6
+
+training:
+  epochs: 3000
+  patience: 500
+  learning_rate: 5.0e-4      # paper Table 5
+  optimizer: nadam
+  decay_steps: 2000
+  decay_rate: 0.9
+  batch_size: 0              # 0 = full batch (12 curves)
+  clipnorm: 1.0
+  loss: mae                  # mae | huber                   (ablation #11)
+  huber_delta: 0.05
+  curve_weighting: none      # none | inv_peak  (ablation A11: inv_peak HURT
+                             # validation accuracy on every condition incl.
+                             # the soft 60C loops - see model_comparison.md)
+  w_psi_neg: 1.0
+  adaptive_beta: true        # paper Eqs. 31-32              (ablation #6)
+  beta0: 1.0
+  alpha0: 0.2
+  alpha_min: 0.05
+  beta_update_freq: 20
+
+output:
+  base_dir: experiments

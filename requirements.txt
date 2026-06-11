@@ -1,0 +1,11 @@
+# Pinned environment used for all reported results (Windows, CPU-only).
+# Python 3.10.19
+tensorflow==2.15.1
+numpy==1.26.4
+scipy==1.15.3
+matplotlib==3.10.8
+pandas==2.3.3
+pyyaml==6.0.3
+pytest==9.0.3
+optuna==4.9.0
+tabulate==0.10.0

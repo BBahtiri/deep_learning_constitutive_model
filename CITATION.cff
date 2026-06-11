@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software or the released constitutive models, please cite
+  the paper below (preferred-citation) and this repository.
+title: >-
+  Thermodynamically consistent PIDL constitutive models for
+  nanoparticle-filled epoxy (dual-model release)
+type: software
+authors:
+  - family-names: Bahtiri
+    given-names: Betim
+version: 1.0.0
+date-released: "2026-06-12"
+repository-code: "https://github.com/BBahtiri/Deep-Learning-Constitutive-Model"
+license: MIT
+preferred-citation:
+  type: article
+  title: >-
+    A thermodynamically consistent physics-informed deep learning material
+    model for short fiber/polymer nanocomposites
+  authors:
+    - family-names: Bahtiri
+      given-names: Betim
+    - family-names: Arash
+      given-names: Behrouz
+    - family-names: Scheffler
+      given-names: Sven
+    - family-names: Jux
+      given-names: Maximilian
+    - family-names: Rolfes
+      given-names: Raimund
+  journal: Computer Methods in Applied Mechanics and Engineering
+  volume: 427
+  year: 2024
+  start: 117038
+  doi: 10.1016/j.cma.2024.117038

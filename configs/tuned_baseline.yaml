@@ -1,0 +1,49 @@
+# Tuned repaired baseline ("B1"): combines the individually best ablation
+# findings (A6 fixed beta, A8b four internal variables, A11 unweighted MAE)
+# at the full training budget. Architecture otherwise identical to baseline.
+seed: 42
+deterministic_ops: false
+tag: tuned_baseline
+
+data:
+  train_dir: data_experiments_train
+  val_dir: data_experiments_validation
+  seq_len: 1000
+  strain_transform: log
+  dt_mode: physical
+
+model:
+  kind: repaired_pidl
+  n_internal: 4              # A8b: 4 > 8 on validation (less overfitting)
+  rnn: lstm
+  rnn_units: 30
+  rnn_layers: 2
+  z_hidden: 30
+  z_layers: 2
+  energy: picnn              # A10: convexity helps
+  energy_hidden: 30
+  energy_layers: 2
+  condition_energy: true
+  energy_inputs: C
+  stress_measure: cauchy
+  use_temperature: true
+  l2: 1.0e-6
+
+training:
+  epochs: 3000
+  patience: 500
+  learning_rate: 5.0e-4
+  optimizer: nadam
+  decay_steps: 2000
+  decay_rate: 0.9
+  batch_size: 0
+  clipnorm: 1.0
+  loss: mae                  # A11b: Huber no benefit
+  huber_delta: 0.05
+  curve_weighting: none      # A11: weighting hurt everywhere
+  w_psi_neg: 1.0
+  adaptive_beta: false       # A6: adaptive rule over-weights tiny violations
+  beta0: 10.0
+
+output:
+  base_dir: experiments

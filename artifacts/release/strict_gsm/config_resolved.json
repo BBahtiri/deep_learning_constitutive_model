@@ -1,0 +1,45 @@
+{
+  "seed": 42,
+  "deterministic_ops": false,
+  "tag": "improved_gsm",
+  "data": {
+    "train_dir": "data_experiments_train",
+    "val_dir": "data_experiments_validation",
+    "seq_len": 250,
+    "strain_transform": "log",
+    "dt_mode": "physical"
+  },
+  "model": {
+    "kind": "conditional_gsm",
+    "n_branches": 3,
+    "z_per_branch": 2,
+    "rnn": "gru",
+    "rnn_units": 30,
+    "rnn_layers": 1,
+    "energy_hidden": 24,
+    "energy_layers": 2,
+    "condition_energy": true,
+    "stress_measure": "cauchy",
+    "dz_clip": 0.25,
+    "l2": 1e-06
+  },
+  "training": {
+    "epochs": 1500,
+    "patience": 300,
+    "learning_rate": 0.001,
+    "optimizer": "adam",
+    "decay_steps": 1000,
+    "decay_rate": 0.9,
+    "batch_size": 0,
+    "clipnorm": 1.0,
+    "loss": "huber",
+    "huber_delta": 0.05,
+    "curve_weighting": "inv_peak",
+    "w_psi_neg": 1.0,
+    "adaptive_beta": false,
+    "beta0": 0.0
+  },
+  "output": {
+    "base_dir": "experiments"
+  }
+}

@@ -1,0 +1,31 @@
+# Configuration B - autoregressive challenger (no thermodynamic structure).
+# Closed-loop evaluation only; teacher forcing restricted to training.
+seed: 42
+deterministic_ops: false
+tag: autoregressive_b
+
+data:
+  train_dir: data_experiments_train
+  val_dir: data_experiments_validation
+  seq_len: 1000
+  strain_transform: log
+  dt_mode: physical
+
+model:
+  kind: autoregressive
+  rnn: gru
+  rnn_units: 30
+  rnn_layers: 2
+  head_hidden: 30
+  l2: 1.0e-6
+
+training:
+  epochs: 2000
+  patience: 400
+  learning_rate: 1.0e-3
+  decay_steps: 1500
+  decay_rate: 0.9
+  clipnorm: 1.0
+
+output:
+  base_dir: experiments

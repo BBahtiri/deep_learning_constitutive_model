@@ -1,0 +1,58 @@
+{
+ "name": "paper_faithful",
+ "display_name": "Repaired paper-faithful PIDL (LSTM)",
+ "architecture_family": "repaired LSTM PIDL (Config A)",
+ "artifact": "artifacts/release/paper_faithful",
+ "config": "configs/baseline.yaml",
+ "intended_use": "paper-oriented baseline and scientific traceability; reproducing the repaired version of the initial architecture (Bahtiri et al., CMAME 2024)",
+ "limitations": "less accurate than optimized_expint; timestep-sensitive (re-discretized inputs degrade to ~14 MPa); soft (penalty-based) dissipation constraint",
+ "stress_measure": "Cauchy (sigma = lambda^2 * S, J=1)",
+ "strain_measure": "logarithmic strain -> stretch -> C = lambda^2",
+ "units": {
+  "strain_input": "logarithmic (Hencky) strain [-]",
+  "dt_input": "seconds",
+  "temperature_input": "degC",
+  "moisture_input": "0 (dry) | 1 (saturated)",
+  "vnp_input": "volume percent [0..10]",
+  "stress_output": "Cauchy stress [MPa]",
+  "free_energy_output": "MPa = MJ/m^3 (reference volume)",
+  "dissipation_output": "MPa/s"
+ },
+ "validated_domain": {
+  "temperature_C": [
+   -20.0,
+   60.0
+  ],
+  "moisture": [
+   0.0,
+   1.0
+  ],
+  "vnp_percent": [
+   0.0,
+   10.0
+  ],
+  "log_strain": [
+   0.0,
+   0.072
+  ],
+  "C_lambda_squared": [
+   1.0,
+   1.145
+  ],
+  "dt_seconds_tested": [
+   0.01,
+   3.0
+  ],
+  "note": "interpolation-oriented: unseen filler fractions outside [0, 10] % fail (LOCO 12.4 MPa); 50 C final cycles partly extrapolative in strain"
+ },
+ "timestep_guidance": "use the training discretization (~1000 uniform steps per test, dt ~ 0.7-1.4 s); accuracy is NOT preserved under re-discretization",
+ "thermodynamic_guarantees": "psi(C=I)=0 exact; psi convex in C (PICNN); D>=0 via soft penalty (violations ~1e-4 MPa/s at ~35 % of steps)",
+ "reference_metrics": {
+  "val_MAE_MPa": 5.73,
+  "val_R2_mean": -0.12,
+  "worst_condition_MAE_MPa": 20.8,
+  "seed_spread_full_budget": "3.56-4.61 (tuned variant B1: 4.11 +- 0.43)"
+ },
+ "is_default": false,
+ "is_optional": false
+}

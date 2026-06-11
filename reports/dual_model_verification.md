@@ -1,0 +1,12 @@
+# Dual-model release verification
+
+Commit `69c9f56c`, 2026-06-11 20:57:08. Checks per model: artifact loading, deterministic inference, finite outputs, physical units, reference-MAE reproduction (condition-balanced, 10 validation curves), stored-metrics cross-check, stateful step-vs-rollout equivalence + reset (repaired_pidl family), step guard (GSM), batch consistency.
+
+| model            | artifact                   | load_ok   |   n_params | deterministic   | finite   | units_ok   |   MAE_recomputed |   MAE_reference | MAE_match   |   worst_condition_MAE |   R2_mean |   stored_val_MAE | stored_match   |   reset_ok |   step_vs_rollout_max_diff |   step_matches_rollout | batch_consistent   |   verify_seconds | pass   |   step_guard_ok |
+|:-----------------|:---------------------------|:----------|-----------:|:----------------|:---------|:-----------|-----------------:|----------------:|:------------|----------------------:|----------:|-----------------:|:---------------|-----------:|---------------------------:|-----------------------:|:-------------------|-----------------:|:-------|----------------:|
+| paper_faithful   | artifacts/M1_baseline_full | True      |      17361 | True            | True     | True       |           5.7278 |           5.728 | True        |               20.7741 |   -0.1198 |           5.7278 | True           |          1 |                    1.9e-05 |                      1 | True               |              3.9 | True   |             nan |
+| optimized_expint | artifacts/C3_expint_dtfree | True      |      22242 | True            | True     | True       |           3.0445 |           3.044 | True        |                6.8122 |    0.8502 |           3.0445 | True           |          1 |                    3.1e-05 |                      1 | True               |              9.8 | True   |             nan |
+| strict_gsm       | artifacts/M2_gsm_full      | True      |      12347 | True            | True     | True       |           8.9553 |           8.955 | True        |               15.7812 |   -0.3448 |           8.9553 | True           |        nan |                  nan       |                    nan | True               |             28.2 | True   |               1 |
+
+
+Artifact hashes: `reports/dual_model_artifact_manifest.json`.
